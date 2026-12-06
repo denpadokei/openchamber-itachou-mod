@@ -12,10 +12,12 @@ translucent panels, implemented by patching the packaged renderer (`web-dist`).
 
 ## 仕組み
 
-OpenChamber のテーマ（`~/.config/openchamber/themes/*.json`）は色・フォント・遷移時間しか扱えず、
-色の検証が `url(` / `image(` / `@import` を明示的に拒否します。そのため画像をテーマに入れることはできません。
+OpenChamber 2.9.0 ではテーマ自体が背景画像・パーツ配色・状態別配色・角丸・フォントファイルに対応し、
+`~/.config/openchamber/themes/*.json` と画像だけで背景を設定できるようになりました。
+この MOD はそれ以前からあるレンダラパッチ方式で、テーマファイルを作らずに任意の画像をワンクリックで当てられます。
+2.9.0 でもそのまま動作します。
 
-この MOD は代わりに、ビルド済みレンダラへ CSS を 1 枚足します。
+この MOD はテーマファイルを変更せず、ビルド済みレンダラへ CSS を 1 枚足します。
 
 拡張機能版では、この処理をパネルからローカルサービス経由で `install.ps1` / `uninstall.ps1` に渡します。MOD のロジックは PowerShell 側にだけあり、JavaScript で二重実装していません。
 
@@ -30,7 +32,17 @@ OpenChamber のテーマ（`~/.config/openchamber/themes/*.json`）は色・フ�
 
 `:root:root:root` はテーマ側の `:root`（詳細度 0,1,0）とライトテーマの `:root:not(.dark)`（同 0,2,0）より詳細度が高いため、
 テーマの `!important` にも勝てます。テーマの `<style>` は起動時に `<head>` へ追加され、この CSS の `<link>` より後になるため、
-詳細度が同じだと後勝ちで上書きされていました（2.7.3 対応）。2.8.0、2.8.1、2.8.2 のテーマ注入も `:root` / `:root:not(.dark)` のままで、本 CSS が勝つことを実 web-dist で実測確認済みです（2.8.2 では上書き対象の CSS トークンと DOM セレクタも変更なし）。テーマファイル自体は変更しないため、テーマを切り替えても背景は維持されます。
+詳細度が同じだと後勝ちで上書きされていました（2.7.3 対応）。2.8.0、2.8.1、2.8.2、2.9.0 のテーマ注入も `:root` / `:root:not(.dark)` のままで、本 CSS が勝つことを実 web-dist で実測確認済みです（2.9.0 では上書き対象の CSS トークンと `.chat-scroll` / `data-chat-width` / `[data-settings-view]` も変更なし）。テーマファイル自体は変更しないため、テーマを切り替えても背景は維持されます。
+
+### 2.9.0 以降のテーマ背景との関係
+
+2.9.0 のテーマは `background.image` で背景画像を設定でき、その画像はアプリ内の
+`[data-theme-part="backdrop"]` に描画されます。この要素は MOD の `body::before` より手前にあるため、
+背景画像付きのテーマを選ぶと MOD の画像は隠れます。MOD を使うときは、背景画像を設定していないテーマを選んでください。
+
+更新のたびに MOD を当て直すのが面倒な場合は、MOD をやめて 2.9.0 のテーマ背景へ移行する方法もあります。
+テーマは `.octheme` として配布でき、アプリ更新でも消えません。詳しくは
+[OpenChamber のテーマドキュメント](https://github.com/openchamber/openchamber/blob/main/docs/CUSTOM_THEMES.md) を参照してください。
 
 ## 拡張機能として使う
 
