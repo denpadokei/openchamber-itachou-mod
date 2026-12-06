@@ -1,199 +1,30 @@
 /* ===========================================================================
-   OpenChamber "痛PC" MOD
-   Full-screen background image + translucent panels + pink accent.
+   OpenChamber "痛PC" MOD - message-stream band only
+
+   The native 2.9.0 theme (themes/itachou-dark.json / itachou-light.json)
+   paints the background, panels and accent colours. This stylesheet only
+   darkens the centre of the message stream and lets install.ps1 set its width.
 
    Installed into <app>\resources\web-dist\assets\itachou.css by install.ps1
    and linked once from web-dist/index.html.
-
-   Tune the variables below, then re-run install.ps1 (or press Ctrl+R in the
-   app after install) to see the change.
    =========================================================================== */
 
 :root {
-  /* The image itself. Served from web-dist/assets/, so the path is absolute. */
-  --itachou-image: url("/assets/itachou-bg.jpg");
+  /* Band colour and opacity. It follows the theme's canvas colour, so the band
+     is dark over a dark theme and light over a light theme. Raise the 80% for
+     a denser band, lower it to let more of the picture through. */
+  --itachou-stream: color-mix(in srgb, var(--background, #120a18) 80%, transparent);
 
-  /* Veil painted over the image. Raise the alpha values to calm it down,
-     lower them to let more of the picture through. The radial layer only
-     softens the middle; the message stream sits on its own panel below. */
-  --itachou-veil:
-    radial-gradient(
-      120% 80% at 50% 35%,
-      rgba(12, 6, 18, 0.22),
-      rgba(12, 6, 18, 0) 65%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(12, 6, 18, 0.52) 0%,
-      rgba(12, 6, 18, 0.78) 100%
-    );
-
-  /* Secondary ("system") text: tool rows, durations, meta labels. Raised
-     lightness so it stays readable on top of the photo. Lower toward
-     #a8a0b4 for a quieter look. */
-  --itachou-muted: #d3ccdd;
-
-  /* Panel behind the message stream only. The photo keeps showing in the
-     sidebar, the composer strip and the space around the chat pane.
-     Raise the last number toward 0.9 to make it darker, lower it toward
-     0.55 to let more of the picture through. */
-  --itachou-stream: rgba(10, 5, 14, 0.8);
-
-  /* Width of that panel. Follows the app's own message column (48rem), so the
-     panel ends where the text ends instead of filling the whole pane. Set it
-     to 100% to cover the entire stream area. */
+  /* Default band width. install.ps1 replaces this value with -BandWidth. */
   --itachou-stream-width: min(100%, 48rem);
-
-  /* A hair of shadow under secondary text, so it survives bright areas of
-     the image without dimming the whole picture. */
-  --itachou-text-shadow: 0 1px 2px rgba(8, 2, 12, 0.7);
-
-  /* Translucent panel tints (plum / dark violet). */
-  --itachou-panel: rgba(26, 14, 32, 0.72);
-  --itachou-panel-strong: rgba(26, 14, 32, 0.92);
-  --itachou-panel-soft: rgba(14, 8, 20, 0.55);
-  --itachou-panel-subtle: rgba(20, 11, 26, 0.6);
-
-  /* Opaque surface for the settings dialog. It holds long forms and lists, so
-     unlike the other panels the photo does not show through it. */
-  --itachou-dialog: #1a0e20;
-
-  /* User message bubble. */
-  --itachou-bubble: rgba(255, 110, 190, 0.2);
-
-  /* Pink accent (平成初期っぽい). Swap for cyan with #6fd6ff if preferred. */
-  --itachou-accent: #ff6fb5;
-  --itachou-accent-hover: #ff8ac5;
-  --itachou-accent-active: #ffa1d2;
-  --itachou-accent-soft: rgba(255, 111, 181, 0.5);
-  --itachou-accent-ink: #2b0a1b;
 }
 
-/* The window itself must be see-through, otherwise the image stays hidden. */
-html,
-body {
-  background: transparent !important;
-}
-
-/* Background image, fixed to the viewport. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background: var(--itachou-image) center / cover no-repeat fixed;
-  pointer-events: none;
-}
-
-/* Veil, so text on top stays readable. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: var(--itachou-veil);
-  pointer-events: none;
-}
-
-/* The message stream gets its own dark panel, so the photo stays visible
-   everywhere else: sidebar, composer, empty space. Painted as a background
-   band rather than a background colour, so it can be narrower than the stream
-   itself; the band stays put while the messages scroll over it. */
+/* Paint the band as a background image rather than a background colour, so it
+   can stay narrower than the chat column. The band stays put while the messages
+   scroll over it. */
 .chat-scroll {
   background-image: linear-gradient(var(--itachou-stream), var(--itachou-stream));
   background-repeat: no-repeat;
   background-position: center top;
   background-size: var(--itachou-stream-width) 100%;
 }
-
-/* The chat width setting widens the column: "wider" = 64rem, "full" = no cap.
-   (Older builds used a .wide-chat-layout class instead of this attribute.) */
-[data-chat-width="wider"] .chat-scroll {
-  background-size: min(100%, 64rem) 100%;
-}
-
-[data-chat-width="full"] .chat-scroll {
-  background-size: 100% 100%;
-}
-
-/* ---------------------------------------------------------------------------
-   Re-point the app's design tokens at translucent colours.
-
-   The theme engine injects <style id="opencode-theme-variables"> with
-   :root { --background: ... !important } plus the same block under .dark
-   (light theme uses :root:not(.dark)). That style is appended to <head> at
-   runtime, i.e. AFTER this stylesheet's <link>, so an equal-specificity
-   declaration would lose on source order. :root:root:root (0,3,0) beats both
-   :root (0,1,0) and :root:not(.dark) (0,2,0), so these win in light and dark
-   themes alike, without touching the theme file.
-   --------------------------------------------------------------------------- */
-:root:root:root {
-  --background: transparent !important;
-  --surface-background: transparent !important;
-
-  --muted: var(--itachou-panel-soft) !important;
-  --muted-foreground: var(--itachou-muted) !important;
-  --card: var(--itachou-panel) !important;
-  --popover: var(--itachou-panel-strong) !important;
-
-  --surface-muted: var(--itachou-panel-soft) !important;
-  --surface-elevated: var(--itachou-panel) !important;
-  --surface-subtle: var(--itachou-panel-subtle) !important;
-
-  --sidebar-base: rgba(14, 8, 20, 0.6) !important;
-  --sidebar: var(--sidebar-base) !important;
-
-  --chat-user-message-bg: var(--itachou-bubble) !important;
-
-  --primary-base: var(--itachou-accent) !important;
-  --primary-hover: var(--itachou-accent-hover) !important;
-  --primary-active: var(--itachou-accent-active) !important;
-  --primary-muted: var(--itachou-accent-soft) !important;
-  --primary-foreground: var(--itachou-accent-ink) !important;
-}
-
-/* ---------------------------------------------------------------------------
-   Opaque surfaces.
-
-   --background is transparent, so every panel that paints with bg-background
-   lets the photo through. The settings dialog is the exception: it holds long
-   forms, lists and flyouts, so it gets a solid surface. Its view fills the
-   dialog window, so painting the view covers the whole dialog.
-   --------------------------------------------------------------------------- */
-[data-settings-view="true"] {
-  background-color: var(--itachou-dialog) !important;
-}
-
-/* ---------------------------------------------------------------------------
-   Legibility for secondary text.
-
-   Every muted colour in the app is derived from --muted-foreground, often at
-   reduced alpha (text-muted-foreground/50 and so on). Over a photo those
-   fractions of an already-dim colour vanish, so they get a small lift here,
-   plus a slight shadow so bright parts of the image cannot swallow them.
-   --------------------------------------------------------------------------- */
-.text-muted-foreground\/50 {
-  color: color-mix(in oklab, var(--muted-foreground) 65%, transparent) !important;
-}
-
-.text-muted-foreground\/60 {
-  color: color-mix(in oklab, var(--muted-foreground) 78%, transparent) !important;
-}
-
-.text-muted-foreground\/70 {
-  color: color-mix(in oklab, var(--muted-foreground) 88%, transparent) !important;
-}
-
-[class*="text-muted-foreground"],
-[class*="text-foreground/"] {
-  text-shadow: var(--itachou-text-shadow);
-}
-
-/* Optional: frosted glass on panels. Uncomment for a stronger 痛PC look.
-[class~="bg-card"],
-[class~="bg-popover"],
-[class~="bg-sidebar"],
-aside {
-  backdrop-filter: blur(10px) saturate(120%);
-}
-*/

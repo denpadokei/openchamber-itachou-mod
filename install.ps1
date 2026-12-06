@@ -1,32 +1,39 @@
-<#
+﻿<#
 .SYNOPSIS
-    Installs the "痛PC" background MOD into the OpenChamber desktop renderer.
+    Installs the "痛PC" message-stream band into the OpenChamber desktop renderer.
 
 .DESCRIPTION
-    Copies bg.jpg and mod.css into <app>\resources\web-dist\assets and adds a
-    single <link> tag to web-dist\index.html. Idempotent: running it again only
-    refreshes the files. An app update replaces web-dist, so run this again
-    afterwards (apply-on-launch.ps1 does that for you).
+    Copies mod.css into <app>\resources\web-dist\assets and adds a single
+    <link> tag to web-dist\index.html. The native OpenChamber theme supplies the
+    background and panel colours; this stylesheet only draws the centred band
+    behind the chat messages.
+
+    Idempotent: running it again only refreshes the files. An app update
+    replaces web-dist, so run this again afterwards (apply-on-launch.ps1 does
+    that for you).
 
 .PARAMETER WebDist
     Explicit path to the web-dist folder. Omitted: auto-detected from the
     default per-user (or machine-wide) install location.
 
-.PARAMETER Image
-    Background image to install. Defaults to bg.jpg next to this script.
-    The image is not part of the repository, so pass your own one here the
-    first time (or save it as bg.jpg).
+.PARAMETER BandWidth
+    Width of the band in the chat column. Accepts a length such as 48rem,
+    760px, 60em or 90%. A percentage is used as-is; other units are capped at
+    100% with min(100%, <value>). Defaults to 48rem.
 
 .EXAMPLE
-    .\install.ps1 -Image "E:\pictures\wallpaper.jpg"
+    .\install.ps1
 
 .EXAMPLE
-    .\install.ps1 -WebDist "D:\apps\@openchamberelectron\resources\web-dist"
+    .\install.ps1 -BandWidth 56rem
+
+.EXAMPLE
+    .\install.ps1 -BandWidth 100% -WebDist "D:\apps\@openchamberelectron\resources\web-dist"
 #>
 [CmdletBinding()]
 param(
     [string]$WebDist,
-    [string]$Image
+    [string]$BandWidth = '48rem'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,7 +73,6 @@ function Get-Sha256Hex {
 
 $Marker = '<!-- itachou-mod -->'
 $CssName = 'itachou.css'
-$BgName = 'itachou-bg.jpg'
 
 function Resolve-WebDist {
     param([string]$Explicit)
@@ -94,34 +100,67 @@ function Resolve-WebDist {
     throw "OpenChamber web-dist not found. Pass -WebDist <path>."
 }
 
+function Resolve-BandWidth {
+    param([string]$Value)
+
+    $candidate = if ($Value) { $Value.Trim() } else { '48rem' }
+    if ($candidate -notmatch '^(\d{1,4}(?:\.\d+)?)(px|rem|em|%)$') {
+        throw "BandWidth must look like 48rem, 760px, 60em or 100% (got '$candidate')."
+    }
+
+    $number = [double]$matches[1]
+    $unit = $matches[2].ToLowerInvariant()
+    if ($number -le 0) {
+        throw "BandWidth must be greater than zero (got '$candidate')."
+    }
+    if ($unit -eq '%' -and $number -gt 100) {
+        throw "BandWidth percentages cannot exceed 100% (got '$candidate')."
+    }
+    if ($unit -ne '%' -and $number -gt 10000) {
+        throw "BandWidth is too large (got '$candidate')."
+    }
+
+    if ($unit -eq '%') {
+        return "$($matches[1])%"
+    }
+    return "min(100%, $($matches[1])$unit)"
+}
+
 $WebDist = Resolve-WebDist -Explicit $WebDist
 $assets = Join-Path $WebDist 'assets'
 if (-not (Test-Path $assets)) { throw "assets folder missing under '$WebDist'." }
 
-$bgSource = if ($Image) { $Image } else { Join-Path $PSScriptRoot 'bg.jpg' }
 $cssSource = Join-Path $PSScriptRoot 'mod.css'
-
-if (-not (Test-Path $bgSource)) {
-    throw "Background image not found: '$bgSource'. Save your image as bg.jpg next to install.ps1, or pass -Image <path>."
-}
 if (-not (Test-Path $cssSource)) {
     throw "mod.css not found next to install.ps1."
 }
 
+$streamWidth = Resolve-BandWidth -Value $BandWidth
+
 # The renderer serves /assets/* with "Cache-Control: immutable" for a year, so a
-# plain reload would keep showing the previous CSS (and image). Giving both the
-# <link> href and the background-image URL a content hash makes every change a
-# new URL, which skips that cache.
-
-$cssHash = Get-Sha256Hex -Path $cssSource
-$bgHash = Get-Sha256Hex -Path $bgSource
-$version = $cssHash.Substring(0, 6).ToLowerInvariant() + $bgHash.Substring(0, 6).ToLowerInvariant()
-
-Copy-Item $bgSource (Join-Path $assets $BgName) -Force
-
+# plain reload would keep showing the previous CSS. Giving the <link> href a
+# content hash makes every change a new URL, which skips that cache. The hash
+# must cover the generated CSS, not only mod.css, because -BandWidth changes
+# the installed bytes.
 $css = Get-Content -LiteralPath $cssSource -Raw -Encoding UTF8
-$css = $css -replace "($([regex]::Escape($BgName)))(?!\?v=)", "`$1?v=$($bgHash.Substring(0, 10).ToLowerInvariant())"
-Set-Content -LiteralPath (Join-Path $assets $CssName) -Value $css -Encoding utf8 -NoNewline
+$widthPattern = '(--itachou-stream-width:\s*)[^;]+;'
+if ($css -notmatch $widthPattern) {
+    throw "mod.css does not contain an --itachou-stream-width declaration."
+}
+$css = [regex]::Replace($css, $widthPattern, "`${1}$streamWidth;")
+
+$cssPath = Join-Path $assets $CssName
+Set-Content -LiteralPath $cssPath -Value $css -Encoding utf8 -NoNewline
+
+# Switching from the legacy full MOD leaves its background image behind; the
+# band-only stylesheet does not use it.
+$legacyBg = Join-Path $assets 'itachou-bg.jpg'
+if (Test-Path $legacyBg) {
+    Remove-Item -LiteralPath $legacyBg -Force
+}
+
+$cssHash = Get-Sha256Hex -Path $cssPath
+$version = $cssHash.Substring(0, 12)
 
 $indexPath = Join-Path $WebDist 'index.html'
 $html = Get-Content -LiteralPath $indexPath -Raw -Encoding UTF8
@@ -157,8 +196,8 @@ if ($html -match $linkPattern) {
 
 Write-Host ""
 Write-Host "$ProductName installed:"
-Write-Host "  web-dist : $WebDist"
-Write-Host "  css      : assets\$CssName"
-Write-Host "  image    : assets\$BgName"
+Write-Host "  web-dist   : $WebDist"
+Write-Host "  css        : assets\$CssName"
+Write-Host "  band width : $streamWidth"
 Write-Host ""
 Write-Host "Reload OpenChamber (Ctrl+R) if it is already running."

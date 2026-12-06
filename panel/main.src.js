@@ -5,10 +5,11 @@ const els = {
   notice: document.getElementById("notice"),
   state: document.getElementById("state"),
   webdist: document.getElementById("webdist"),
-  bundled: document.getElementById("bundled"),
+  bandWidthState: document.getElementById("bandWidthState"),
   powershell: document.getElementById("powershell"),
-  image: document.getElementById("image"),
-  imageHint: document.getElementById("imageHint"),
+  bandWidth: document.getElementById("bandWidth"),
+  bandWidthValue: document.getElementById("bandWidthValue"),
+  fullWidth: document.getElementById("fullWidth"),
   apply: document.getElementById("apply"),
   uninstall: document.getElementById("uninstall"),
   refresh: document.getElementById("refresh"),
@@ -33,7 +34,9 @@ if (host) {
   els.apply.addEventListener("click", () => run("apply"));
   els.uninstall.addEventListener("click", () => run("uninstall"));
   els.refresh.addEventListener("click", () => refresh());
-  els.image.addEventListener("input", () => updateActions());
+  els.bandWidth.addEventListener("input", updateWidthLabel);
+  els.fullWidth.addEventListener("change", updateWidthLabel);
+  updateWidthLabel();
 
   refresh();
 }
@@ -58,22 +61,18 @@ async function refresh() {
 async function run(action) {
   if (!host || busy) return;
 
-  const image = els.image.value.trim();
   if (action === "apply" && !status) {
     toast("ローカルサービスに接続できていません。再確認してから実行してください。", "error");
     return;
   }
-  if (action === "apply" && !image && !(status && status.bundledImage)) {
-    toast("背景画像の絶対パスを入力してください。", "error");
-    els.image.focus();
-    return;
-  }
+
+  const bandWidth = els.fullWidth.checked ? "100%" : `${els.bandWidth.value}rem`;
 
   setBusy(true, action);
   let logged = false;
   try {
     const data = action === "apply"
-      ? await call("POST", "/apply", { image })
+      ? await call("POST", "/apply", { bandWidth })
       : await call("POST", "/uninstall", {});
 
     showLog(data);
@@ -82,7 +81,7 @@ async function run(action) {
       throw new Error(data.error || data.stderr || "処理に失敗しました。");
     }
     if (action === "apply" && data.status && !data.status.installed) {
-      throw new Error("スクリプトは終了しましたが、適用状態を確認できませんでした（marker/css/background のいずれかが不足）。実行ログを確認してください。");
+      throw new Error("スクリプトは終了しましたが、適用状態を確認できませんでした（marker/css のいずれかが不足）。実行ログを確認してください。");
     }
 
     toast(
@@ -135,28 +134,22 @@ function renderStatus() {
 
   if (!statusLoaded) {
     statusLoaded = true;
-    if (s.lastImage && !els.image.value.trim()) {
-      els.image.value = s.lastImage;
-    }
+    applyBandWidth(s.bandWidth || s.lastBandWidth);
   }
 
   els.state.textContent = s.installed
     ? "適用済み"
-    : (s.marker || s.css || s.background ? "未完了（一部のみ）" : "未適用");
+    : (s.marker || s.css ? "未完了（一部のみ）" : "未適用");
 
   setBadge(s.installed ? "success" : "neutral", s.installed ? "適用済み" : "未適用");
 
   els.webdist.textContent = s.webDist || "見つかりません";
   els.webdist.title = s.webDist || "";
 
-  els.bundled.textContent = s.bundledImage ? "bg.jpg あり" : "なし";
+  els.bandWidthState.textContent = s.bandWidth || "—";
 
   els.powershell.textContent = s.powershellName || "見つかりません";
   els.powershell.title = s.powershell || "";
-
-  els.imageHint.textContent = s.bundledImage
-    ? "空欄ならパッケージ内の bg.jpg を使います（jpg / jpeg / png / webp）。"
-    : "パッケージに bg.jpg がありません。jpg / jpeg / png / webp の絶対パスを入力してください。";
 
   if (!s.webDist) {
     showNotice("warning", "OpenChamber の web-dist が見つかりません。インストール先を確認してください。");
@@ -181,7 +174,7 @@ function renderError(error) {
   setBadge("error", "エラー");
   els.state.textContent = "接続できません";
   els.webdist.textContent = "—";
-  els.bundled.textContent = "—";
+  els.bandWidthState.textContent = "—";
   els.powershell.textContent = "—";
   showNotice("error", errorMessage(error));
   updateActions();
@@ -190,11 +183,38 @@ function renderError(error) {
 function updateActions() {
   const s = status;
   const ready = Boolean(s && s.webDist && s.powershell && s.scripts && s.scripts.install);
-  const hasImage = els.image.value.trim().length > 0 || Boolean(s && s.bundledImage);
 
-  els.apply.disabled = busy || !ready || !hasImage;
+  els.apply.disabled = busy || !ready;
   els.uninstall.disabled = busy || !ready;
   els.refresh.disabled = busy;
+}
+
+function updateWidthLabel() {
+  const full = els.fullWidth.checked;
+  els.bandWidth.disabled = full;
+  els.bandWidthValue.textContent = full ? "100%" : `${els.bandWidth.value}rem`;
+}
+
+function applyBandWidth(value) {
+  if (!value) {
+    updateWidthLabel();
+    return;
+  }
+  if (value === "100%") {
+    els.fullWidth.checked = true;
+    updateWidthLabel();
+    return;
+  }
+
+  const match = /min\(100%,\s*(\d+(?:\.\d+)?)rem\)|^(\d+(?:\.\d+)?)rem$/.exec(value);
+  if (match) {
+    const number = Number(match[1] || match[2]);
+    if (Number.isFinite(number) && number > 0) {
+      els.bandWidth.value = String(Math.min(120, Math.max(24, Math.round(number))));
+    }
+  }
+  els.fullWidth.checked = false;
+  updateWidthLabel();
 }
 
 function setBusy(value, action) {

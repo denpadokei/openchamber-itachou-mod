@@ -4,6 +4,12 @@ bg.png
 bg.jpeg
 bg.webp
 
+# image copied next to the native theme by install-theme.ps1
+itachou-bg.jpg
+itachou-bg.jpeg
+itachou-bg.png
+itachou-bg.webp
+
 # extension build dependencies (panel/main.js is committed)
 node_modules/
 
@@ -15,3 +21,6 @@ node_modules/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# screenshots captured by the OpenChamber browser panel
+.openchamber/

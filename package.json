@@ -1,8 +1,8 @@
 {
   "name": "openchamber-itachou-mod",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "OpenChamber 痛PC MOD: background image + translucent panels, applied from an extension panel.",
+  "description": "Itachou MOD for OpenChamber: adjustable message-stream band or legacy full skin.",
   "license": "MIT",
   "scripts": {
     "build": "esbuild panel/main.src.js --bundle --format=iife --platform=browser --target=es2020 --outfile=panel/main.js",
@@ -19,7 +19,7 @@
       "openchamber": ">=2.5.0"
     },
     "id": "itachou-mod",
-    "name": "痛PC MOD",
+    "name": "痛PC 帯",
     "icon": "image",
     "contributes": {
       "panel": {

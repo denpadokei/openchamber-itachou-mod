@@ -16,11 +16,23 @@
 .PARAMETER NoLaunch
     Only apply the MOD, do not start OpenChamber.
 
+.PARAMETER BandWidth
+    Width of the message-stream band (48rem, 760px, 90%, 100%, ...).
+    Used by the band-only MOD (default). Defaults to install.ps1's 48rem.
+
+.PARAMETER Legacy
+    Apply the legacy full MOD (install-legacy.ps1: background image + panels)
+    instead of the band-only MOD.
+
 .PARAMETER Image
-    Background image to install. Defaults to bg.jpg next to install.ps1.
+    Background image for the legacy full MOD. Defaults to bg.jpg next to
+    install-legacy.ps1.
 
 .EXAMPLE
     .\apply-on-launch.ps1
+
+.EXAMPLE
+    .\apply-on-launch.ps1 -Legacy -Image "E:\pictures\wallpaper.jpg"
 
 .EXAMPLE
     .\apply-on-launch.ps1 -NoLaunch
@@ -28,14 +40,17 @@
 [CmdletBinding()]
 param(
     [string]$WebDist,
+    [string]$BandWidth,
     [string]$Image,
+    [switch]$Legacy,
     [switch]$NoLaunch
 )
 
 $ErrorActionPreference = 'Stop'
 
-$install = Join-Path $PSScriptRoot 'install.ps1'
-if (-not (Test-Path $install)) { throw "install.ps1 not found next to this script." }
+$installName = if ($Legacy) { 'install-legacy.ps1' } else { 'install.ps1' }
+$install = Join-Path $PSScriptRoot $installName
+if (-not (Test-Path $install)) { throw "$installName not found next to this script." }
 
 $logPath = Join-Path $PSScriptRoot 'apply-on-launch.log'
 
@@ -54,7 +69,19 @@ function Write-LaunchLog {
 
 $installArgs = @{}
 if ($WebDist) { $installArgs['WebDist'] = $WebDist }
-if ($Image) { $installArgs['Image'] = $Image }
+if ($Legacy) {
+    if ($BandWidth) {
+        Write-Warning "BandWidth is only for the band-only MOD; ignoring it with -Legacy."
+        Write-LaunchLog "BandWidth ignored with -Legacy: $BandWidth"
+    }
+    if ($Image) { $installArgs['Image'] = $Image }
+} else {
+    if ($Image) {
+        Write-Warning "Image is only for the legacy MOD; pass -Legacy to use it."
+        Write-LaunchLog "Image ignored without -Legacy: $Image"
+    }
+    if ($BandWidth) { $installArgs['BandWidth'] = $BandWidth }
+}
 
 # Applying the MOD is cosmetic: a failure must not stop OpenChamber from
 # starting, so warn, log, and carry on.
