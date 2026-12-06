@@ -1,0 +1,207 @@
+{
+  "metadata": {
+    "id": "itachou-light",
+    "name": "痛PC",
+    "variant": "light",
+    "description": "痛PC MOD の写真背景を明るいパネルとピンクアクセントでまとめた、OpenChamber 2.9.0 のネイティブテーマ（ライト版）",
+    "version": "1.0.0",
+    "author": "denpadokei",
+    "tags": ["light", "photo", "pink", "itachou"]
+  },
+  "colors": {
+    "primary": {
+      "base": "#ff6fb5",
+      "hover": "#ff8ac5",
+      "active": "#ffa1d2",
+      "muted": "#ff6fb580",
+      "foreground": "#2b0a1b"
+    },
+    "surface": {
+      "background": "#fdf6fb",
+      "foreground": "#2a1622",
+      "muted": "#f6e9f2cc",
+      "mutedForeground": "#6b5566",
+      "elevated": "#fff7fcf2",
+      "elevatedForeground": "#2a1622",
+      "subtle": "#f9eef6cc",
+      "overlay": "#fdf6fbcc",
+      "edge": "#e64f9a3d"
+    },
+    "interactive": {
+      "border": "#c9a4bd80",
+      "selection": "#e64f9a24",
+      "borderHover": "#e64f9a80",
+      "borderFocus": "#e64f9a",
+      "focusRing": "#e64f9a55",
+      "cursor": "#e64f9a",
+      "hover": "#00000008",
+      "active": "#00000012"
+    },
+    "status": {
+      "error": "#c8344f",
+      "warning": "#a86a14",
+      "success": "#2f8f5b",
+      "info": "#2a7fb8"
+    },
+    "syntax": {
+      "base": {
+        "background": "#fdf6fb",
+        "comment": "#877286",
+        "keyword": "#c2367f",
+        "string": "#a34b74",
+        "number": "#a86a14",
+        "function": "#2a7fb8",
+        "variable": "#5a3f52",
+        "type": "#7b4fb3",
+        "operator": "#c2367f"
+      },
+      "tokens": {
+        "commentDoc": "#978398",
+        "className": "#7b4fb3",
+        "punctuation": "#8a7286"
+      },
+      "highlights": {
+        "diffAdded": "#2f8f5b",
+        "diffRemoved": "#c8344f",
+        "diffModified": "#2a7fb8"
+      }
+    },
+    "pr": {
+      "open": "#2f8f5b",
+      "blocked": "#a86a14",
+      "merged": "#7b4fb3"
+    },
+    "chat": {
+      "userMessageBackground": "#ff6eb52b",
+      "divider": "#d9b3c980",
+      "background": "#fdf6fb"
+    },
+    "markdown": {
+      "link": "#1f6f9e",
+      "linkHover": "#2a7fb8",
+      "inlineCode": "#a34b74",
+      "inlineCodeBackground": "#f9eef6",
+      "blockquote": "#5a3f52",
+      "blockquoteBorder": "#d9b3c9",
+      "listMarker": "#e64f9ab3",
+      "italic": "#2a1622"
+    },
+    "tools": {
+      "border": "#d9b3c980",
+      "icon": "#6b5566",
+      "title": "#2a1622",
+      "description": "#6b5566",
+      "edit": {
+        "addedBackground": "#2f8f5b26",
+        "removedBackground": "#c8344f26",
+        "lineNumber": "#6b5566"
+      }
+    }
+  },
+  "background": {
+    "image": "itachou-bg.jpg",
+    "fit": "cover",
+    "position": "center",
+    "dim": 0.3,
+    "dimColor": "#fdf6fb"
+  },
+  "parts": {
+    "header": {
+      "background": "#fdf6fccc"
+    },
+    "iconRail": {
+      "background": "#f6e9f2d9"
+    },
+    "sidebar": {
+      "background": "#f6e9f2cc",
+      "edge": {
+        "color": "#e64f9a40",
+        "width": 1
+      }
+    },
+    "contextPanel": {
+      "background": "#fdf6fccc"
+    },
+    "workStatus": {
+      "background": "#fdf6fccc"
+    },
+    "userMessage": {
+      "background": "#ff6eb52b",
+      "foreground": "#2a1622",
+      "border": {
+        "color": "#e64f9a40",
+        "width": 1
+      },
+      "accentEdge": {
+        "color": "#e64f9a",
+        "width": 2
+      },
+      "corners": "round"
+    },
+    "composer": {
+      "background": "#fff7fcf2",
+      "border": {
+        "color": "#e64f9a33",
+        "width": 1
+      },
+      "focusBorderColor": "#e64f9a"
+    },
+    "sessionRow": {
+      "selectedBackground": "#e64f9a24",
+      "selectedForeground": "#2a1622",
+      "selectedEdge": {
+        "color": "#e64f9a",
+        "width": 2
+      },
+      "busy": {
+        "background": "#e64f9a1f",
+        "foreground": "#2a1622"
+      },
+      "waiting": {
+        "background": "#a86a1426",
+        "foreground": "#3d2607"
+      },
+      "failed": {
+        "background": "#c8344f26",
+        "foreground": "#3d0b16"
+      }
+    }
+  },
+  "states": {
+    "daypart": {
+      "night": {
+        "background": {
+          "dim": 0.45,
+          "dimColor": "#fdf6fb"
+        }
+      }
+    },
+    "activity": {
+      "waiting": {
+        "parts": {
+          "composer": {
+            "border": {
+              "color": "#a86a14",
+              "width": 2
+            }
+          }
+        }
+      },
+      "failed": {
+        "colors": {
+          "primary": {
+            "base": "#c8344f"
+          }
+        }
+      }
+    }
+  },
+  "corners": 1,
+  "config": {
+    "transitions": {
+      "fast": "150ms ease",
+      "normal": "250ms ease",
+      "slow": "350ms ease"
+    }
+  }
+}

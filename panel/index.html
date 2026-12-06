@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>痛PC MOD</title>
+  <title>痛PC 帯</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="wrap">
     <header class="head">
       <div class="head-text">
-        <h1>痛PC MOD</h1>
-        <p class="sub">背景画像と半透明パネルを OpenChamber に適用します。</p>
+        <h1>痛PC 帯</h1>
+        <p class="sub">メッセージ中央の帯の幅を調整します。</p>
       </div>
       <span id="badge" class="badge" data-tone="neutral">確認中</span>
     </header>
@@ -28,8 +28,8 @@
         <code class="v path" id="webdist">—</code>
       </div>
       <div class="row">
-        <span class="k">同梱画像</span>
-        <span class="v" id="bundled">—</span>
+        <span class="k">帯の幅</span>
+        <span class="v" id="bandWidthState">—</span>
       </div>
       <div class="row">
         <span class="k">PowerShell</span>
@@ -37,12 +37,18 @@
       </div>
     </section>
 
-    <label class="field" for="image">
-      <span class="label">背景画像の絶対パス</span>
-      <input id="image" type="text" spellcheck="false" autocomplete="off"
-             placeholder="C:\pictures\wallpaper.jpg">
-    </label>
-    <p class="hint" id="imageHint">空欄ならパッケージ内の bg.jpg を使います（jpg / jpeg / png / webp）。</p>
+    <div class="field">
+      <label class="label" for="bandWidth">中央帯の幅</label>
+      <div class="width-control">
+        <input id="bandWidth" type="range" min="24" max="120" step="1" value="48">
+        <output id="bandWidthValue" for="bandWidth">48rem</output>
+      </div>
+      <label class="check" for="fullWidth">
+        <input id="fullWidth" type="checkbox">
+        全幅（100%）
+      </label>
+    </div>
+    <p class="hint">背景とパネルの色はネイティブテーマ（themes/）側で設定します。帯の濃さは mod.css の <code>--itachou-stream</code> で変えられます。</p>
 
     <div class="actions">
       <button id="apply" class="btn primary" type="button">適用</button>

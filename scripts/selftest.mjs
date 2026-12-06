@@ -14,7 +14,6 @@ const webDist = path.join(dataDir, "web-dist");
 const assets = path.join(webDist, "assets");
 const webDistNoHead = path.join(dataDir, "web-dist-nohead");
 const outsideWebDist = path.join(root, "outside-web-dist");
-const image = path.join(root, "test image.jpg");
 const token = "selftest-token";
 
 let child;
@@ -27,7 +26,7 @@ let stderr = "";
 function check(name, ok, detail = "") {
   results.push({ name, ok: Boolean(ok) });
   if (!ok) exitCode = 1;
-  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` ? ${detail}` : ""}`);
 }
 
 async function freePort() {
@@ -81,6 +80,17 @@ async function waitForHealth(port) {
   throw new Error(`service did not become healthy${capturedOutput()}`);
 }
 
+function readCss() {
+  const cssPath = path.join(assets, "itachou.css");
+  return fs.existsSync(cssPath) ? fs.readFileSync(cssPath, "utf8") : "";
+}
+
+function linkVersion() {
+  const html = fs.readFileSync(path.join(webDist, "index.html"), "utf8");
+  const match = /itachou\.css\?v=([^"]+)/.exec(html);
+  return match ? match[1] : null;
+}
+
 try {
   fs.rmSync(root, { recursive: true, force: true });
   fs.mkdirSync(assets, { recursive: true });
@@ -103,7 +113,6 @@ try {
   const outsideHtml = "<!doctype html>\n<html><head></head><body>outside</body></html>\n";
   fs.mkdirSync(path.join(outsideWebDist, "assets"), { recursive: true });
   fs.writeFileSync(path.join(outsideWebDist, "index.html"), outsideHtml, "utf8");
-  fs.writeFileSync(image, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
 
   // Seed the saved location so /status deterministically reports the fixture
   // instead of whatever OpenChamber happens to be installed in this machine.
@@ -137,27 +146,49 @@ try {
   check("status reports the seeded web-dist", initial.json?.webDist === webDist, initial.json?.webDist || "");
   check("status finds PowerShell", Boolean(initial.json?.powershell), initial.json?.powershell || "");
   check("status sees the scripts", initial.json?.scripts?.install === true && initial.json?.scripts?.uninstall === true);
+  check("status starts without a band width", initial.json?.bandWidth === null, String(initial.json?.bandWidth));
 
-  const applied = await request(port, "POST", "/apply", { webDist, image });
-  check("apply succeeds", applied.status === 200 && applied.json?.ok === true, applied.text.slice(0, 240));
+  const applied = await request(port, "POST", "/apply", { webDist });
+  check("apply succeeds with the default width", applied.status === 200 && applied.json?.ok === true, applied.text.slice(0, 240));
   check("apply reports installed", applied.json?.status?.installed === true);
   check("apply writes the marker", fs.readFileSync(path.join(webDist, "index.html"), "utf8").includes("<!-- itachou-mod -->"));
   check("apply copies the css", fs.existsSync(path.join(assets, "itachou.css")));
-  check("apply copies the image", fs.existsSync(path.join(assets, "itachou-bg.jpg")));
+  check("apply uses the 48rem default", readCss().includes("--itachou-stream-width: min(100%, 48rem);"), readCss().slice(0, 400));
+  check("apply reports the band width", applied.json?.status?.bandWidth === "min(100%, 48rem)", String(applied.json?.status?.bandWidth));
+  check("apply does not create a background image", !fs.existsSync(path.join(assets, "itachou-bg.jpg")));
+  check("apply saved the width", applied.json?.settingsSaved === true);
 
-  const again = await request(port, "POST", "/apply", { webDist, image });
+  const defaultVersion = linkVersion();
+  check("apply writes a versioned link", Boolean(defaultVersion), String(defaultVersion));
+
+  const again = await request(port, "POST", "/apply", { webDist });
   const markerCount = (fs.readFileSync(path.join(webDist, "index.html"), "utf8").match(/<!-- itachou-mod -->/g) || []).length;
   check("apply is idempotent", again.json?.ok === true && markerCount === 1);
+
+  const wider = await request(port, "POST", "/apply", { webDist, bandWidth: "56rem" });
+  check("apply accepts a custom width", wider.status === 200 && wider.json?.ok === true, wider.text.slice(0, 240));
+  check("apply writes the custom width", readCss().includes("--itachou-stream-width: min(100%, 56rem);"), readCss().slice(0, 400));
+  check("apply reports the custom width", wider.json?.status?.bandWidth === "min(100%, 56rem)", String(wider.json?.status?.bandWidth));
+  check("changing the width busts the cache", linkVersion() !== defaultVersion, `${defaultVersion} -> ${linkVersion()}`);
+
+  const statusAfterWidth = await request(port, "GET", "/status");
+  check("status remembers the saved width", statusAfterWidth.json?.lastBandWidth === "56rem", String(statusAfterWidth.json?.lastBandWidth));
+
+  const full = await request(port, "POST", "/apply", { webDist, bandWidth: "100%" });
+  check("apply accepts 100%", full.status === 200 && full.json?.ok === true, full.text.slice(0, 240));
+  check("apply writes 100%", readCss().includes("--itachou-stream-width: 100%;"), readCss().slice(0, 400));
+  check("apply reports 100%", full.json?.status?.bandWidth === "100%", String(full.json?.status?.bandWidth));
 
   // The host may forward the guest's body string as-is, which the service
   // accepts as a second JSON layer (readBody parses it twice). request()
   // stringifies once more, so this produces exactly two layers. Keep that
   // documented behavior covered instead of rejecting it.
-  const doubleJsonBody = JSON.stringify({ webDist, image });
+  const doubleJsonBody = JSON.stringify({ webDist, bandWidth: "64rem" });
   const doubleJson = await request(port, "POST", "/apply", doubleJsonBody);
   check("apply accepts a double-encoded JSON body", doubleJson.status === 200 && doubleJson.json?.ok === true, doubleJson.text.slice(0, 240));
+  check("double-encoded body sets the width", readCss().includes("--itachou-stream-width: min(100%, 64rem);"), readCss().slice(0, 400));
 
-  const untrusted = await request(port, "POST", "/apply", { webDist: outsideWebDist, image });
+  const untrusted = await request(port, "POST", "/apply", { webDist: outsideWebDist, bandWidth: "48rem" });
   check("rejects an untrusted web-dist path", untrusted.status === 400, String(untrusted.status));
   check(
     "untrusted web-dist was not modified",
@@ -165,22 +196,13 @@ try {
       && fs.readdirSync(path.join(outsideWebDist, "assets")).length === 0,
   );
 
-  const relative = await request(port, "POST", "/apply", { webDist, image: "bg.jpg" });
-  check("rejects a relative image path", relative.status === 400, String(relative.status));
-
-  fs.writeFileSync(path.join(root, "not-an-image.txt"), "not an image", "utf8");
-  const wrongType = await request(port, "POST", "/apply", { webDist, image: path.join(root, "not-an-image.txt") });
-  check("rejects a non-image extension", wrongType.status === 400, String(wrongType.status));
-
-  const missingImage = await request(port, "POST", "/apply", { webDist, image: path.join(root, "missing image.jpg") });
-  check(
-    "rejects a missing image file",
-    missingImage.status === 400 && missingImage.text.includes("背景画像"),
-    `${missingImage.status} ${missingImage.text.slice(0, 160)}`,
-  );
+  for (const value of ["48rem; color: red", "abc", "0rem", "-1rem", "101%", "12001px"]) {
+    const rejected = await request(port, "POST", "/apply", { webDist, bandWidth: value });
+    check(`rejects an invalid width (${value})`, rejected.status === 400, `${rejected.status} ${rejected.text.slice(0, 120)}`);
+  }
 
   // The failure path must leave the working fixture alone.
-  const noHead = await request(port, "POST", "/apply", { webDist: webDistNoHead, image });
+  const noHead = await request(port, "POST", "/apply", { webDist: webDistNoHead, bandWidth: "48rem" });
   check("apply fails on a web-dist without </head>", noHead.status === 200 && noHead.json?.ok === false, noHead.text.slice(0, 240));
   check("failed apply reports a non-zero exit code", typeof noHead.json?.exitCode === "number" && noHead.json.exitCode !== 0, String(noHead.json?.exitCode));
   check("failed apply reports not installed", noHead.json?.status?.installed === false);
@@ -194,10 +216,14 @@ try {
   check("status reports the settings problem", typeof settingsWarning === "string" && settingsWarning.length > 0, String(settingsWarning));
   fs.writeFileSync(settingsFile, `${JSON.stringify({ webDist })}\n`, "utf8");
 
+  // An image left by an older version must be removed by uninstall.
+  fs.writeFileSync(path.join(assets, "itachou-bg.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+
   const removed = await request(port, "POST", "/uninstall", {});
   check("uninstall succeeds", removed.status === 200 && removed.json?.ok === true, removed.text.slice(0, 240));
   check("uninstall removes the marker", !fs.readFileSync(path.join(webDist, "index.html"), "utf8").includes("<!-- itachou-mod -->"));
-  check("uninstall removes the assets", !fs.existsSync(path.join(assets, "itachou.css")) && !fs.existsSync(path.join(assets, "itachou-bg.jpg")));
+  check("uninstall removes the css", !fs.existsSync(path.join(assets, "itachou.css")));
+  check("uninstall removes a legacy image", !fs.existsSync(path.join(assets, "itachou-bg.jpg")));
 
   const log = await request(port, "GET", "/log");
   check("log endpoint answers", log.status === 200 && log.text.includes("install.ps1"));

@@ -30,7 +30,7 @@ const VERSION = readPackageVersion();
 // Keep these in sync with install.ps1 / uninstall.ps1.
 const MARKER = "<!-- itachou-mod -->";
 const CSS_NAME = "itachou.css";
-const BG_NAME = "itachou-bg.jpg";
+const DEFAULT_BAND_WIDTH = "48rem";
 
 const MAX_BODY = 1_000_000;
 const MAX_OUTPUT = 64 * 1024;
@@ -38,7 +38,6 @@ const SCRIPT_TIMEOUT_MS = 180_000;
 const KILL_GRACE_MS = 5_000;
 const MAX_LOG_BYTES = 512 * 1024;
 const LOG_TAIL_BYTES = 256 * 1024;
-const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
 let busy = false;
 let runningChild = null;
@@ -181,47 +180,43 @@ function readBody(req) {
 async function apply(body) {
   if (busy) throw httpError(409, "別の処理を実行中です。");
 
-  const image = typeof body.image === "string" ? body.image.trim() : "";
+  const bandWidth = normalizeBandWidth(body.bandWidth);
   const requestedWebDist = typeof body.webDist === "string" ? body.webDist.trim() : "";
   const saved = readSettings();
-
-  if (image && !path.isAbsolute(image)) {
-    throw httpError(400, "背景画像は絶対パスで指定してください。");
-  }
-  if (image && !IMAGE_EXTENSIONS.has(path.extname(image).toLowerCase())) {
-    throw httpError(400, "背景画像は .jpg / .jpeg / .png / .webp を指定してください。");
-  }
-  if (image) {
-    let stat = null;
-    try {
-      stat = fs.statSync(image);
-    } catch (error) {
-      const code = error && error.code ? error.code : "UNKNOWN";
-      log(`could not read background image ${image}: ${code} ${errorMessage(error)}`);
-      throw httpError(400, `背景画像を読み取れません: ${image}（${code}）`);
-    }
-    if (!stat.isFile()) {
-      throw httpError(400, `背景画像がファイルではありません: ${image}`);
-    }
-  }
-  if (!image && !fs.existsSync(path.join(PACKAGE_ROOT, "bg.jpg"))) {
-    throw httpError(400, "背景画像の絶対パスを指定してください（パッケージに bg.jpg がありません）。");
-  }
-
   const webDist = resolveForWrite(requestedWebDist, saved);
   if (!webDist) {
     throw httpError(400, "OpenChamber の web-dist が見つかりません。");
   }
 
-  const args = ["-WebDist", webDist];
-  if (image) args.push("-Image", image);
-
-  const result = await runScript("install.ps1", args);
+  const result = await runScript("install.ps1", ["-WebDist", webDist, "-BandWidth", bandWidth]);
   let settingsSaved = false;
   if (result.ok) {
-    settingsSaved = saveSettings({ image: image || null, webDist });
+    settingsSaved = saveSettings({ bandWidth, webDist });
   }
   return { ...result, settingsSaved, status: inspectWebDist(webDist) };
+}
+
+function normalizeBandWidth(value) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  const candidate = raw || DEFAULT_BAND_WIDTH;
+  const match = /^(\d{1,4}(?:\.\d+)?)(px|rem|em|%)$/i.exec(candidate);
+  if (!match) {
+    throw httpError(400, "帯の幅は 48rem や 100% のように指定してください。");
+  }
+
+  const number = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  if (!Number.isFinite(number) || number <= 0) {
+    throw httpError(400, "帯の幅は 0 より大きくしてください。");
+  }
+  if (unit === "%" && number > 100) {
+    throw httpError(400, "帯の幅のパーセントは 100% 以下にしてください。");
+  }
+  if (unit !== "%" && number > 10000) {
+    throw httpError(400, "帯の幅が大きすぎます。");
+  }
+
+  return `${match[1]}${unit}`;
 }
 
 async function uninstall(body) {
@@ -362,8 +357,7 @@ function statusPayload() {
     webDist,
     webDistSource,
     ...inspectWebDist(webDist),
-    bundledImage: fs.existsSync(path.join(PACKAGE_ROOT, "bg.jpg")),
-    lastImage: typeof saved.image === "string" && saved.image ? saved.image : null,
+    lastBandWidth: typeof saved.bandWidth === "string" && saved.bandWidth ? saved.bandWidth : null,
     powershell,
     powershellName: powershell ? path.basename(powershell) : null,
     scripts: {
@@ -383,7 +377,7 @@ function inspectWebDist(webDist) {
       webDist: null,
       marker: false,
       css: false,
-      background: false,
+      bandWidth: null,
       installed: false,
       readError: null,
     };
@@ -399,15 +393,26 @@ function inspectWebDist(webDist) {
   }
 
   const marker = html.includes(MARKER);
-  const css = fs.existsSync(path.join(webDist, "assets", CSS_NAME));
-  const background = fs.existsSync(path.join(webDist, "assets", BG_NAME));
+  const cssPath = path.join(webDist, "assets", CSS_NAME);
+  const css = fs.existsSync(cssPath);
+  let bandWidth = null;
+  if (css) {
+    try {
+      const stylesheet = fs.readFileSync(cssPath, "utf8");
+      const match = /--itachou-stream-width:\s*([^;]+);/.exec(stylesheet);
+      if (match) bandWidth = match[1].trim();
+    } catch (error) {
+      const code = error && error.code ? error.code : "UNKNOWN";
+      log(`could not read ${cssPath}: ${code} ${errorMessage(error)}`);
+    }
+  }
 
   return {
     webDist,
     marker,
     css,
-    background,
-    installed: marker && css && background,
+    bandWidth,
+    installed: marker && css,
     readError,
   };
 }

@@ -1,11 +1,12 @@
-<#
+﻿<#
 .SYNOPSIS
     Removes the "痛PC" background MOD from the OpenChamber desktop renderer.
 
 .DESCRIPTION
     Deletes the injected <link> tag from web-dist\index.html and removes the
-    copied itachou.css / itachou-bg.jpg from web-dist\assets. Your source files
-    in this folder are left untouched, so install.ps1 can bring it back.
+    copied itachou.css from web-dist\assets. An itachou-bg.jpg left by an older
+    version of the MOD is removed too. Your source files in this folder are
+    left untouched, so install.ps1 can bring it back.
 
 .PARAMETER WebDist
     Explicit path to the web-dist folder. Omitted: auto-detected.
@@ -28,7 +29,8 @@ if ([Console]::IsOutputRedirected) {
 
 $Marker = '<!-- itachou-mod -->'
 $CssName = 'itachou.css'
-$BgName = 'itachou-bg.jpg'
+# Older versions copied a background image; remove it if it is still there.
+$LegacyBgName = 'itachou-bg.jpg'
 
 function Resolve-WebDist {
     param([string]$Explicit)
@@ -84,7 +86,7 @@ if ($html.Contains($Marker)) {
 }
 
 if (Test-Path $assets) {
-    foreach ($name in @($CssName, $BgName)) {
+    foreach ($name in @($CssName, $LegacyBgName)) {
         $path = Join-Path $assets $name
         if (Test-Path $path) {
             Remove-Item $path -Force
