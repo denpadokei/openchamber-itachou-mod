@@ -1,7 +1,7 @@
 /* ===========================================================================
    OpenChamber "痛PC" MOD - message-stream band only
 
-   The native 2.9.0 theme (themes/itachou-dark.json / itachou-light.json)
+   The native theme (themes/itachou-dark.json / itachou-light.json)
    paints the background, panels and accent colours. This stylesheet only
    darkens the centre of the message stream and lets install.ps1 set its width.
 

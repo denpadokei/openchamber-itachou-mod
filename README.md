@@ -191,6 +191,17 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "<path>\apply-on-launch.ps1" -Lega
 `colors` / `parts` / `background` で調整します。詳しくは [`themes/README.md`](themes/README.md) を参照してください。
 旧来モードは `mod-legacy.css` の `--itachou-veil` / `--itachou-panel` / `--itachou-dialog` などで調整します。
 
+## 動作確認バージョン
+
+OpenChamber **2.9.0** と **2.10.0** の実 `web-dist` で、次の点を確認済みです。
+
+- テーマ注入は `:root`（ダークは `.dark`、ライトは `:root:not(.dark)`）のままで、`opencode-theme-variables` の仕組みも変わっていない
+- ネイティブテーマの背景画像（`[data-theme-part="backdrop"]`）、サイドバーなどの `parts`、時間帯の `states` が適用される
+- `.chat-scroll` がメッセージのスクロール領域として残り、中央帯と `-BandWidth` の変更が反映される
+
+2.10.0 では「Full chat width」（チャット幅を全幅にする設定）が戻りました。帯の幅は `-BandWidth` が優先されるため、
+全幅にしたときに本文が帯の外へ出る場合は `-BandWidth 100%` を指定してください。
+
 ## 注意
 
 - 非公式の改造です。OpenChamber 本体とは無関係です。
