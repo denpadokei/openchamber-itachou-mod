@@ -102,7 +102,7 @@
     "image": "itachou-bg.jpg",
     "fit": "cover",
     "position": "center",
-    "dim": 0.3,
+    "dim": 0,
     "dimColor": "#fdf6fb"
   },
   "parts": {
@@ -171,7 +171,7 @@
     "daypart": {
       "night": {
         "background": {
-          "dim": 0.45,
+          "dim": 0,
           "dimColor": "#fdf6fb"
         }
       }
