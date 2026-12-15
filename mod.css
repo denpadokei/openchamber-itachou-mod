@@ -3,7 +3,8 @@
 
    The native theme (themes/itachou-dark.json / itachou-light.json)
    paints the background, panels and accent colours. This stylesheet only
-   darkens the centre of the message stream and lets install.ps1 set its width.
+   darkens the centre of the message stream (and the new-chat start screen)
+   and lets install.ps1 set its width.
 
    Installed into <app>\resources\web-dist\assets\itachou.css by install.ps1
    and linked once from web-dist/index.html.
@@ -23,6 +24,18 @@
    can stay narrower than the chat column. The band stays put while the messages
    scroll over it. */
 .chat-scroll {
+  background-image: linear-gradient(var(--itachou-stream), var(--itachou-stream));
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: var(--itachou-stream-width) 100%;
+}
+
+/* The new-chat start screen is not inside .chat-scroll, so the band above
+   misses it. It comes in two layouts: the regular draft (`.oc-draft-center`)
+   and the compact draft, whose heading is an h1 inside `.chat-input-column`.
+   Paint the same band on the chat column while either layout is shown. */
+[data-theme-part="chat"]:has(.oc-draft-center),
+[data-theme-part="chat"]:has(.chat-input-column h1) {
   background-image: linear-gradient(var(--itachou-stream), var(--itachou-stream));
   background-repeat: no-repeat;
   background-position: center top;

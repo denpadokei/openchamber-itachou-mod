@@ -39,6 +39,9 @@ OpenChamber 2.9.0 のネイティブテーマは、背景画像・パネル・�
 テーマの CSS 変数（`--background` など）は上書きしないため、テーマの背景・パネル・配色と競合しません。
 帯の色は `mod.css` の `--itachou-stream`、幅は `install.ps1 -BandWidth` で変えられます。
 
+チャット開始画面は `.chat-scroll` の外に描画されるため（通常は `.oc-draft-center`、
+コンパクト表示では `.chat-input-column` 内の見出し）、`:has(...)` でチャット列にも同じ帯を適用しています。
+
 ## 2つのモード
 
 | スクリプト | 見た目 | テーマ |
@@ -198,6 +201,7 @@ OpenChamber **2.9.0** と **2.10.0** の実 `web-dist` で、次の点を確認�
 - テーマ注入は `:root`（ダークは `.dark`、ライトは `:root:not(.dark)`）のままで、`opencode-theme-variables` の仕組みも変わっていない
 - ネイティブテーマの背景画像（`[data-theme-part="backdrop"]`）、サイドバーなどの `parts`、時間帯の `states` が適用される
 - `.chat-scroll` がメッセージのスクロール領域として残り、中央帯と `-BandWidth` の変更が反映される
+- チャット開始画面は `.chat-scroll` の外（`.oc-draft-center` またはコンパクト表示の `.chat-input-column h1`）に描画され、チャット列の `:has(...)` で同じ帯が表示される
 
 2.10.0 では「Full chat width」（チャット幅を全幅にする設定）が戻りました。帯の幅は `-BandWidth` が優先されるため、
 全幅にしたときに本文が帯の外へ出る場合は `-BandWidth 100%` を指定してください。
@@ -206,7 +210,7 @@ OpenChamber **2.9.0** と **2.10.0** の実 `web-dist` で、次の点を確認�
 
 - 非公式の改造です。OpenChamber 本体とは無関係です。
 - 帯モードと旧来モードは同じ `itachou.css` を使うため、後から適用した方が有効になります。
-- アプリの内部クラス `.chat-scroll` に依存しているため、将来のバージョンで効かなくなる可能性があります。
+- アプリの内部クラス `.chat-scroll` / `.oc-draft-center` / `.chat-input-column` に依存しているため、将来のバージョンで効かなくなる可能性があります。
 - `web-dist\index.html` の初回バックアップは `index.html.itachou-backup` に残ります。
 - アンインストールは `uninstall.ps1`。OS やユーザーデータには影響しません。
 - 拡張機能のローカルサービスは、ユーザー権限のフルアクセスで動きます。個人利用を前提にしてください。
