@@ -154,6 +154,7 @@ try {
   check("apply writes the marker", fs.readFileSync(path.join(webDist, "index.html"), "utf8").includes("<!-- itachou-mod -->"));
   check("apply copies the css", fs.existsSync(path.join(assets, "itachou.css")));
   check("apply uses the 48rem default", readCss().includes("--itachou-stream-width: min(100%, 48rem);"), readCss().slice(0, 400));
+  check("apply restores the work-status sidebar tint", readCss().includes('data-theme-part="work-status"'), readCss().slice(-400));
   check("apply reports the band width", applied.json?.status?.bandWidth === "min(100%, 48rem)", String(applied.json?.status?.bandWidth));
   check("apply does not create a background image", !fs.existsSync(path.join(assets, "itachou-bg.jpg")));
   check("apply saved the width", applied.json?.settingsSaved === true);

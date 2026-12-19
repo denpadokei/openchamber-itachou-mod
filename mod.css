@@ -1,9 +1,10 @@
 /* ===========================================================================
-   OpenChamber "痛PC" MOD - message-stream band only
+   OpenChamber "痛PC" MOD - message-stream band + 2.11.0 work-status tint
 
    The native theme (themes/itachou-dark.json / itachou-light.json)
-   paints the background, panels and accent colours. This stylesheet only
-   darkens the centre of the message stream (and the new-chat start screen)
+   paints the background, panels and accent colours. This stylesheet
+   darkens the centre of the message stream (and the new-chat start screen),
+   restores the right-sidebar (work-status) tint on OpenChamber 2.11.0+,
    and lets install.ps1 set its width.
 
    Installed into <app>\resources\web-dist\assets\itachou.css by install.ps1
@@ -40,4 +41,15 @@
   background-repeat: no-repeat;
   background-position: center top;
   background-size: var(--itachou-stream-width) 100%;
+}
+
+/* OpenChamber 2.11.0 fades the right-sidebar (work-status) panel to 40% of
+   --oc-status-fill whenever the active theme paints a backdrop image, which
+   drops our theme's workStatus.background (#140b1ab3 dark / #fdf6fccc light)
+   to roughly 28% / 32% opacity and makes its text hard to read. Restore the
+   theme's own tint (70% dark / 80% light). The doubled :root raises the
+   specificity to (0,5,0), so this beats OpenChamber's (0,4,0) rule even
+   though the theme's constructed stylesheet is appended after our <link>. */
+:root:root .oc-chat-frame .oc-status-column[data-theme-part="work-status"] {
+  background-color: var(--oc-status-fill, var(--surface-muted)) !important;
 }
