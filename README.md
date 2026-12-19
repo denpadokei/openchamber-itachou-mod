@@ -196,21 +196,30 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "<path>\apply-on-launch.ps1" -Lega
 
 ## 動作確認バージョン
 
-OpenChamber **2.9.0** と **2.10.0** の実 `web-dist` で、次の点を確認済みです。
+OpenChamber **2.9.0** と **2.10.0**、**2.11.0** の実 `web-dist` で、次の点を確認済みです。
 
 - テーマ注入は `:root`（ダークは `.dark`、ライトは `:root:not(.dark)`）のままで、`opencode-theme-variables` の仕組みも変わっていない
 - ネイティブテーマの背景画像（`[data-theme-part="backdrop"]`）、サイドバーなどの `parts`、時間帯の `states` が適用される
 - `.chat-scroll` がメッセージのスクロール領域として残り、中央帯と `-BandWidth` の変更が反映される
 - チャット開始画面は `.chat-scroll` の外（`.oc-draft-center` またはコンパクト表示の `.chat-input-column h1`）に描画され、チャット列の `:has(...)` で同じ帯が表示される
+- 2.11.0 でも右サイドバーの文字が読める（`mod.css` がテーマの `workStatus.background` の濃さを復元する）
 
 2.10.0 では「Full chat width」（チャット幅を全幅にする設定）が戻りました。帯の幅は `-BandWidth` が優先されるため、
 全幅にしたときに本文が帯の外へ出る場合は `-BandWidth 100%` を指定してください。
+
+2.11.0 では、背景画像を描くテーマが有効なとき、右サイドバー（ワークステータス）の
+`.oc-status-column[data-theme-part="work-status"]` が OpenChamber 側の `themeLookCss` によって
+`--oc-status-fill` の 40% まで薄く描画されるようになりました。テーマの
+`parts.workStatus.background`（ダーク `#140b1ab3` / ライト `#fdf6fccc`）がそのまま使われると
+約 28% / 32% の不透明度になり文字が読みにくいため、`mod.css` の末尾のルールでテーマ本来の
+濃さ（ダーク 70% / ライト 80%）に戻しています。
 
 ## 注意
 
 - 非公式の改造です。OpenChamber 本体とは無関係です。
 - 帯モードと旧来モードは同じ `itachou.css` を使うため、後から適用した方が有効になります。
 - アプリの内部クラス `.chat-scroll` / `.oc-draft-center` / `.chat-input-column` に依存しているため、将来のバージョンで効かなくなる可能性があります。
+- 右サイドバーの濃さの復元は OpenChamber 2.11.0 の `.oc-status-column` / `data-theme-part="work-status"` というマークアップに依存しています。将来のバージョンで構造や薄くするルールが変わると、効かなくなるか上書きが不要になる可能性があります。
 - `web-dist\index.html` の初回バックアップは `index.html.itachou-backup` に残ります。
 - アンインストールは `uninstall.ps1`。OS やユーザーデータには影響しません。
 - 拡張機能のローカルサービスは、ユーザー権限のフルアクセスで動きます。個人利用を前提にしてください。
